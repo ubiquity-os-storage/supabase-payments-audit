@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    branches: [development, main]
+    tags: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -9,22 +11,38 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   build:
-    runs-on: ubuntu-22.04
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+      cancel-in-progress: true
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20.10.0
+          node-version-file: .nvmrc
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: yarn install --frozen-lockfile
 
       - name: Build
-        run: |
-          yarn
-          yarn build
+        run: yarn build
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

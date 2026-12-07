@@ -1,24 +1,42 @@
 name: Spell Check
 
 on:
+  pull_request:
   push:
+    branches: [development]
+    tags: ['**']
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   spellcheck:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.spellcheck != 'false' }}
     name: Check for spelling errors
     runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20.10.0"
+          node-version-file: .nvmrc
+          cache: yarn
+          cache-dependency-path: yarn.lock
 
-      - name: Install cspell
-        run: yarn add cspell
+      - name: Install dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: yarn install --frozen-lockfile
 
       - name: Run cspell
         run: yarn format:cspell

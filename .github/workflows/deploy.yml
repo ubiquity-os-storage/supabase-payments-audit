@@ -6,13 +6,40 @@ on:
     types:
       - completed
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
+  build-result:
+    name: Check upstream build
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      conclusion: ${{ steps.upstream.outputs.conclusion }}
+    steps:
+      - name: Check upstream build result
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          conclusion=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID/jobs" \
+            --jq '.jobs[] | select(.name == "build") | .conclusion')
+          printf 'conclusion=%s\n' "$conclusion" >> "$GITHUB_OUTPUT"
+
   deploy-to-cloudflare:
     name: Automatic Cloudflare Deploy
+    needs: build-result
+    if: needs.build-result.outputs.conclusion != 'skipped'
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     steps:
       - name: Deploy to Cloudflare
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
         uses: ubiquity/cloudflare-deploy-action@main
         with:
           repository: ${{ github.repository }}

@@ -2,26 +2,49 @@ name: Run Jest testing suite
 on:
   workflow_dispatch:
   pull_request:
+  push:
+    branches: [development]
+
+permissions:
+  contents: read
 
 env:
   NODE_ENV: "test"
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   testing:
-    permissions: write-all
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.jest != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+      cancel-in-progress: true
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-node@v4
         with:
-          node-version: "20.10.0"
+          node-version-file: .nvmrc
+          cache: yarn
+          cache-dependency-path: yarn.lock
 
-      - uses: actions/checkout@master
-        with:
-          fetch-depth: 0
+      - name: Install dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: yarn install --frozen-lockfile --immutable --immutable-cache --check-cache
 
       - name: Jest With Coverage
-        run: yarn install --immutable --immutable-cache --check-cache && yarn test
+        run: yarn test
 
       - name: Add Jest Report to Summary
         if: always()
-        run: echo "$(cat test-dashboard.md)" >> $GITHUB_STEP_SUMMARY
+        run: |
+          if [ -f test-dashboard.md ]; then
+            cat test-dashboard.md >> "$GITHUB_STEP_SUMMARY"
+          fi

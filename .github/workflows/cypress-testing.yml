@@ -35,7 +35,6 @@ jobs:
           install-command: yarn install --frozen-lockfile
           build: yarn run build
           start: yarn start
-          wait-on: http://localhost:8080
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

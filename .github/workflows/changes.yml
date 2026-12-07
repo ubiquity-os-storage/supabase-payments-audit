@@ -1,0 +1,44 @@
+name: Detect CI changes
+
+on:
+  workflow_call:
+    outputs:
+      build:
+        value: ${{ jobs.detect.outputs.build }}
+      cypress:
+        value: ${{ jobs.detect.outputs.cypress }}
+      jest:
+        value: ${{ jobs.detect.outputs.jest }}
+      knip:
+        value: ${{ jobs.detect.outputs.knip }}
+      empty_strings:
+        value: ${{ jobs.detect.outputs.empty_strings }}
+      spellcheck:
+        value: ${{ jobs.detect.outputs.spellcheck }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      build: ${{ steps.diff.outputs.build }}
+      cypress: ${{ steps.diff.outputs.cypress }}
+      jest: ${{ steps.diff.outputs.jest }}
+      knip: ${{ steps.diff.outputs.knip }}
+      empty_strings: ${{ steps.diff.outputs.empty_strings }}
+      spellcheck: ${{ steps.diff.outputs.spellcheck }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changed paths
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/ci/changes.sh

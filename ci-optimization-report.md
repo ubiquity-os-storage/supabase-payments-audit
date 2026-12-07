@@ -3,7 +3,7 @@
 ## Restart checklist
 
 - [x] Read repository guidance and inventory the original CI.
-- [ ] Implement changed-path detection and job gates.
+- [x] Implement changed-path detection and job gates.
 - [ ] Reduce duplicate runs, toolchain setup, and other runner overhead.
 - [ ] Validate the final workflows and record scenarios and savings.
 

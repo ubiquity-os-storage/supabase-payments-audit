@@ -4,7 +4,12 @@ on:
   pull_request:
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   run-knip:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.knip != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

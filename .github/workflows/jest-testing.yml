@@ -2,12 +2,19 @@ name: Run Jest testing suite
 on:
   workflow_dispatch:
   pull_request:
+  push:
+    branches: [development]
 
 env:
   NODE_ENV: "test"
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   testing:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.jest != 'false' }}
     permissions: write-all
     runs-on: ubuntu-latest
     steps:
@@ -24,4 +31,7 @@ jobs:
 
       - name: Add Jest Report to Summary
         if: always()
-        run: echo "$(cat test-dashboard.md)" >> $GITHUB_STEP_SUMMARY
+        run: |
+          if [ -f test-dashboard.md ]; then
+            cat test-dashboard.md >> "$GITHUB_STEP_SUMMARY"
+          fi

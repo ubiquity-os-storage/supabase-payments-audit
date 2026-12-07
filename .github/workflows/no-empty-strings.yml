@@ -5,7 +5,12 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   check-for-empty-strings:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.empty_strings != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,13 +1,21 @@
 name: Run Cypress testing suite
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Build"]
-    types:
-      - completed
+  pull_request:
+  push:
+    branches: [development]
+    tags: ['**']
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   cypress-run:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.cypress != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
@@ -21,9 +29,6 @@ jobs:
           install-command: yarn install
           build: yarn run build
           start: yarn start
-        env:
-          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

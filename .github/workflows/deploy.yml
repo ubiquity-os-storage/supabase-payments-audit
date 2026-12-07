@@ -11,14 +11,13 @@ permissions:
   contents: read
 
 jobs:
-  deploy-to-cloudflare:
-    name: Automatic Cloudflare Deploy
+  build-result:
+    name: Check upstream build
     if: github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
-      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      conclusion: ${{ steps.upstream.outputs.conclusion }}
     steps:
       - name: Check upstream build result
         id: upstream
@@ -30,8 +29,17 @@ jobs:
             --jq '.jobs[] | select(.name == "build") | .conclusion')
           printf 'conclusion=%s\n' "$conclusion" >> "$GITHUB_OUTPUT"
 
+  deploy-to-cloudflare:
+    name: Automatic Cloudflare Deploy
+    needs: build-result
+    if: needs.build-result.outputs.conclusion != 'skipped'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
       - name: Deploy to Cloudflare
-        if: steps.upstream.outputs.conclusion != 'skipped'
         uses: ubiquity/cloudflare-deploy-action@main
         with:
           repository: ${{ github.repository }}

@@ -1,12 +1,31 @@
 name: Conventional Commits
 
 on:
+  pull_request:
   push:
+    branches: [development]
+    tags: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   conventional-commits:
     name: Conventional Commits
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - uses: ubiquity/action-conventional-commits@master
+        with:
+          # The PR head is a parent of the checkout's merge commit.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          persist-credentials: false
+
+      - name: Check the latest commit message
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/ci/check-commit.cjs

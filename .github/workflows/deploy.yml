@@ -15,6 +15,10 @@ jobs:
     name: Automatic Cloudflare Deploy
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     steps:
       - name: Check upstream build result
         id: upstream

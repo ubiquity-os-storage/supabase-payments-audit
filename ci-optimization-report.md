@@ -4,7 +4,7 @@
 
 - [x] Read repository guidance and inventory the original CI.
 - [x] Implement changed-path detection and job gates.
-- [ ] Reduce duplicate runs, toolchain setup, and other runner overhead.
+- [x] Reduce duplicate runs, toolchain setup, and other runner overhead.
 - [ ] Validate the final workflows and record scenarios and savings.
 
 On restart, read this checklist and `git log --oneline` before continuing. The baseline is `0f6b2ea` on `development`.
